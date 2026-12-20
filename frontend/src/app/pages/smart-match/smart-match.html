@@ -1,0 +1,677 @@
+
+<div class="page-heading">
+
+  <div>
+
+    <h1>Smart Matching</h1>
+
+    <p>
+      Find suitable shelter, inventory and volunteer
+      combinations automatically.
+    </p>
+
+  </div>
+
+  <button
+    type="button"
+    class="action-button"
+    (click)="loadMatches()"
+    [disabled]="loading() || saving()">
+
+    <lucide-icon
+      [img]="refreshIcon"
+      [size]="18">
+    </lucide-icon>
+
+    {{ loading() ? 'Matching...' : 'Generate Matches' }}
+
+  </button>
+
+</div>
+
+
+<section class="smart-banner">
+
+  <div class="banner-icon">
+
+    <lucide-icon
+      [img]="sparkles"
+      [size]="32">
+    </lucide-icon>
+
+  </div>
+
+  <div>
+
+    <h2>Intelligent Relief Distribution</h2>
+
+    <p>
+      Prioritize urgent shelters, utilize available
+      supplies and assign suitable volunteers.
+    </p>
+
+    <small>
+      Recommendations are validated again when claimed.
+    </small>
+
+  </div>
+
+</section>
+
+
+<section class="summary-grid">
+
+  <div class="summary-card">
+
+    <lucide-icon [img]="sparkles"></lucide-icon>
+
+    <p>Possible Matches</p>
+
+    <h2>{{ totalMatches() }}</h2>
+
+  </div>
+
+  <div class="summary-card">
+
+    <lucide-icon [img]="house"></lucide-icon>
+
+    <p>Critical Matches Shown</p>
+
+    <h2>{{ criticalMatches() }}</h2>
+
+  </div>
+
+  <div class="summary-card">
+
+    <lucide-icon [img]="users"></lucide-icon>
+
+    <p>Matched Volunteers Shown</p>
+
+    <h2>{{ matchedVolunteers() }}</h2>
+
+  </div>
+
+  <div class="summary-card">
+
+    <lucide-icon [img]="checkCircle"></lucide-icon>
+
+    <p>Best Matching Score</p>
+
+    <h2>{{ bestScore() }}/100</h2>
+
+  </div>
+
+</section>
+
+
+@if (message()) {
+
+  <div class="success-message">
+
+    {{ message() }}
+
+  </div>
+
+}
+
+
+@if (error()) {
+
+  <div class="error-message">
+
+    {{ error() }}
+
+  </div>
+
+}
+
+
+<div class="table-toolbar">
+
+  <div>
+
+    <h3>Recommended Deliveries</h3>
+
+    @if (generatedAt()) {
+
+      <small class="generated-time">
+
+        Generated:
+        {{ generatedAt() | date:'medium' }}
+
+      </small>
+
+    }
+
+  </div>
+
+  <div class="filters">
+
+    <select
+      [ngModel]="itemTypeFilter()"
+      (ngModelChange)="changeItemType($event)"
+      [disabled]="loading() || saving()">
+
+      <option value="All">All Supplies</option>
+      <option value="Blanket">Blankets</option>
+      <option value="Jacket">Jackets</option>
+
+    </select>
+
+    <select
+      [ngModel]="priorityFilter()"
+      (ngModelChange)="changePriority($event)"
+      [disabled]="loading() || saving()">
+
+      <option value="All">All Priorities</option>
+      <option value="Critical">Critical</option>
+      <option value="High">High</option>
+      <option value="Medium">Medium</option>
+      <option value="Low">Low</option>
+
+    </select>
+
+  </div>
+
+</div>
+
+
+@if (loading()) {
+
+  <div class="loading-state">
+
+    Analyzing available supplies,
+    shelter needs and volunteers...
+
+  </div>
+
+} @else {
+
+  <section class="match-grid">
+
+    @for (
+      match of matches();
+      track match.id;
+      let first = $first
+    ) {
+
+      <article class="match-card">
+
+        <div class="match-card-top">
+
+          <div>
+
+            @if (first) {
+
+              <span class="best-match-tag">
+
+                <lucide-icon
+                  [img]="sparkles"
+                  [size]="14">
+                </lucide-icon>
+
+                Top Recommendation
+
+              </span>
+
+            }
+
+            <h2>{{ match.shelterName }}</h2>
+
+            <span
+              class="priority-label"
+              [class]="match.priority.toLowerCase()">
+
+              {{ match.priority }} Priority
+
+            </span>
+
+          </div>
+
+          <div
+            class="match-score"
+            [class]="getScoreClass(
+              match.score.totalScore
+            )">
+
+            <strong>
+              {{ match.score.totalScore }}
+            </strong>
+
+            <small>Match Score</small>
+
+          </div>
+
+        </div>
+
+
+        <div class="match-route">
+
+          <div class="route-item">
+
+            <div class="route-icon">
+
+              <lucide-icon
+                [img]="packageIcon">
+              </lucide-icon>
+
+            </div>
+
+            <div>
+
+              <small>Collection Point</small>
+
+              <strong>
+                {{ match.collectionPointName }}
+              </strong>
+
+              <p>
+                {{ match.collectionPointAddress }}
+              </p>
+
+            </div>
+
+          </div>
+
+          <div class="route-connector"></div>
+
+          <div class="route-item">
+
+            <div class="route-icon">
+
+              <lucide-icon
+                [img]="truck">
+              </lucide-icon>
+
+            </div>
+
+            <div>
+
+              <small>Assigned on claim</small>
+
+              <strong>
+                {{ match.volunteerName }}
+              </strong>
+
+              <p>
+
+                {{ match.vehicleType }}
+
+                · Capacity:
+                {{ match.volunteerCapacity }}
+
+              </p>
+
+            </div>
+
+          </div>
+
+          <div class="route-connector"></div>
+
+          <div class="route-item">
+
+            <div class="route-icon">
+
+              <lucide-icon
+                [img]="house">
+              </lucide-icon>
+
+            </div>
+
+            <div>
+
+              <small>Destination Shelter</small>
+
+              <strong>
+                {{ match.shelterName }}
+              </strong>
+
+              <p>{{ match.shelterAddress }}</p>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="match-quantities">
+
+          <div>
+
+            <span>Available</span>
+
+            <strong>
+              {{ match.availableQuantity }}
+            </strong>
+
+          </div>
+
+          <div>
+
+            <span>Pending Need</span>
+
+            <strong>
+              {{ match.pendingQuantity }}
+            </strong>
+
+          </div>
+
+          <div>
+
+            <span>Recommended</span>
+
+            <strong>
+              {{ match.recommendedQuantity }}
+            </strong>
+
+          </div>
+
+        </div>
+
+
+        <div class="recommended-item">
+
+          <lucide-icon
+            [img]="packageIcon"
+            [size]="20">
+          </lucide-icon>
+
+          <strong>
+
+            {{ match.recommendedQuantity }}
+
+            {{ match.itemType }}s
+
+          </strong>
+
+        </div>
+
+
+        <button
+          type="button"
+          class="reason-button"
+          (click)="toggleReasons(match.id)">
+
+          <lucide-icon
+            [img]="infoIcon"
+            [size]="16">
+          </lucide-icon>
+
+          {{
+            expandedMatchId() === match.id
+            ? 'Hide matching details'
+            : 'Why this match?'
+          }}
+
+        </button>
+
+
+        @if (expandedMatchId() === match.id) {
+
+          <div class="match-reasons">
+
+            @for (
+              reason of match.reasons;
+              track $index
+            ) {
+
+              <p>
+
+                <lucide-icon
+                  [img]="checkCircle"
+                  [size]="15">
+                </lucide-icon>
+
+                {{ reason }}
+
+              </p>
+
+            }
+
+            <div class="score-breakdown">
+
+              <div>
+
+                <span>Priority</span>
+
+                <strong>
+                  {{ match.score.priorityScore }}/40
+                </strong>
+
+              </div>
+
+              <div>
+
+                <span>Fulfillment</span>
+
+                <strong>
+                  {{ match.score.fulfillmentScore }}/30
+                </strong>
+
+              </div>
+
+              <div>
+
+                <span>Capacity</span>
+
+                <strong>
+                  {{ match.score.capacityScore }}/20
+                </strong>
+
+              </div>
+
+              <div>
+
+                <span>Stock</span>
+
+                <strong>
+                  {{ match.score.stockScore }}/10
+                </strong>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        }
+
+
+        <button
+          type="button"
+          class="action-button claim-match-button"
+          (click)="openClaim(match)"
+          [disabled]="saving() || loading()">
+
+          Claim Recommended Delivery
+
+          <lucide-icon
+            [img]="arrowRight"
+            [size]="18">
+          </lucide-icon>
+
+        </button>
+
+      </article>
+
+    } @empty {
+
+      @if (!error()) {
+
+        <div class="no-matches">
+
+          <lucide-icon
+            [img]="sparkles"
+            [size]="40">
+          </lucide-icon>
+
+          <h2>No suitable matches found</h2>
+
+          <p>
+
+            Ensure matching inventory, pending shelter
+            requests and available volunteers exist.
+
+          </p>
+
+        </div>
+
+      }
+
+    }
+
+  </section>
+
+}
+
+
+@if (selectedMatch(); as match) {
+
+  <div class="modal-overlay">
+
+    <div
+      class="modal smart-match-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="smart-claim-title">
+
+      <div class="modal-heading">
+
+        <h2 id="smart-claim-title">
+          Confirm Recommended Delivery
+        </h2>
+
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Close"
+          (click)="closeClaim()"
+          [disabled]="saving()">
+
+          <lucide-icon [img]="closeIcon"></lucide-icon>
+
+        </button>
+
+      </div>
+
+
+      <div class="claim-details">
+
+        <div>
+
+          <span>Collection Point</span>
+
+          <strong>
+            {{ match.collectionPointName }}
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>Volunteer</span>
+
+          <strong>
+            {{ match.volunteerName }}
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>Destination</span>
+
+          <strong>
+            {{ match.shelterName }}
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>Item Type</span>
+
+          <strong>
+            {{ match.itemType }}
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>Match Score</span>
+
+          <strong>
+            {{ match.score.totalScore }}/100
+          </strong>
+
+        </div>
+
+      </div>
+
+
+      <form (ngSubmit)="confirmClaim()">
+
+        <label>Delivery Quantity</label>
+
+        <input
+          type="number"
+          name="quantity"
+          min="1"
+          step="1"
+          [max]="match.recommendedQuantity"
+          [ngModel]="quantity()"
+          (ngModelChange)="quantity.set(+$event)"
+          [disabled]="saving()"
+          required>
+
+        <small>
+
+          Maximum recommended quantity:
+          {{ match.recommendedQuantity }}
+
+        </small>
+
+        <p class="claim-note">
+
+          Inventory, shelter demand and volunteer
+          availability will be validated before claiming.
+
+        </p>
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="closeClaim()"
+            [disabled]="saving()">
+
+            Cancel
+
+          </button>
+
+          <button
+            type="submit"
+            class="action-button"
+            [disabled]="!canClaim()">
+
+            {{
+              saving()
+              ? 'Claiming...'
+              : 'Confirm Claim'
+            }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+}
+    

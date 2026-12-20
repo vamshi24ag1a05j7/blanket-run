@@ -1,0 +1,66 @@
+
+<aside class="sidebar">
+
+  <div class="brand">
+    <lucide-icon [img]="logo" [size]="36"></lucide-icon>
+
+    <div>
+      <h2>Blanket Run</h2>
+      <p>Every Blanket Counts</p>
+    </div>
+  </div>
+
+  <p class="menu-label">WORKSPACE</p>
+
+  <nav>
+    @for (item of menuItems; track item.path) {
+      <a
+        [routerLink]="item.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        [attr.aria-label]="item.name"
+        class="nav-item">
+
+        <lucide-icon
+          [img]="item.icon"
+          [size]="20">
+        </lucide-icon>
+
+        <span>{{ item.name }}</span>
+
+      </a>
+    }
+  </nav>
+
+  <!-- Authenticated user account -->
+  <div class="sidebar-account">
+
+    <div class="account-info">
+      <span class="account-label">Signed in as</span>
+
+      <span
+        class="account-email"
+        [title]="currentUser() || ''">
+        {{ currentUser() }}
+      </span>
+    </div>
+
+    <button
+      type="button"
+      class="logout-button"
+      [disabled]="loggingOut()"
+      (click)="logout()">
+
+      {{ loggingOut() ? 'Signing out...' : 'Sign out' }}
+
+    </button>
+
+  </div>
+
+  <!-- Sidebar footer -->
+  <div class="sidebar-footer">
+    <lucide-icon [img]="logo" [size]="24"></lucide-icon>
+    <p>Making winter warmer, together.</p>
+  </div>
+
+</aside>

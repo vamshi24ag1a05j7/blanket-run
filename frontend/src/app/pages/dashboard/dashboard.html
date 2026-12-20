@@ -1,0 +1,281 @@
+
+<section class="welcome-banner">
+
+  <div>
+    <span class="eyebrow">WINTER RELIEF 2026</span>
+
+    <h1>Every blanket makes a difference.</h1>
+
+    <p>
+      Manage donations, support shelters and coordinate
+      volunteer deliveries in one place.
+    </p>
+
+    <a routerLink="/smart-match" class="primary-button">
+      Find donation matches
+      <lucide-icon [img]="arrow" [size]="18"></lucide-icon>
+    </a>
+  </div>
+
+  <lucide-icon
+    class="hero-icon"
+    [img]="heroIcon"
+    [size]="120"
+    [strokeWidth]="1">
+  </lucide-icon>
+
+</section>
+
+
+<div class="section-heading">
+  <h2>Relief Overview</h2>
+  <span>Backend data</span>
+</div>
+
+
+<div class="api-toolbar">
+
+  <span class="api-status">
+
+    @if (
+      inventoryService.loading() ||
+      shelterService.loading() ||
+      deliveryService.loading()
+    ) {
+
+      Loading backend data...
+
+    } @else if (
+      inventoryService.error() ||
+      shelterService.error() ||
+      deliveryService.error()
+    ) {
+
+      Data unavailable or not up to date
+
+    } @else {
+
+      Backend data loaded
+
+    }
+
+  </span>
+
+  <button
+    type="button"
+    class="secondary-button"
+    (click)="refreshDashboard()"
+    [disabled]="
+      inventoryService.loading() ||
+      shelterService.loading() ||
+      deliveryService.loading()
+    ">
+
+    Refresh Data
+
+  </button>
+
+</div>
+
+
+<!-- Backend error messages -->
+
+@if (inventoryService.error()) {
+
+  <div class="error-message">
+    {{ inventoryService.error() }}
+  </div>
+
+}
+
+@if (shelterService.error()) {
+
+  <div class="error-message">
+    {{ shelterService.error() }}
+  </div>
+
+}
+
+@if (deliveryService.error()) {
+
+  <div class="error-message">
+    {{ deliveryService.error() }}
+  </div>
+
+}
+
+
+<!-- Overview statistics -->
+
+<section class="stats-grid">
+
+  @for (stat of stats(); track stat.title) {
+
+    <div class="stat-card">
+
+      <div
+        class="stat-icon"
+        [style.color]="stat.color"
+        [style.backgroundColor]="stat.color + '18'">
+
+        <lucide-icon
+          [img]="stat.icon"
+          [size]="26">
+        </lucide-icon>
+
+      </div>
+
+      <p>{{ stat.title }}</p>
+
+      <h2>{{ stat.value }}</h2>
+
+      <small>{{ stat.description }}</small>
+
+    </div>
+
+  }
+
+</section>
+
+
+<section class="dashboard-grid">
+
+  <!-- Weekly delivery chart -->
+
+  <div class="panel">
+
+    <h3>Weekly Delivery Impact</h3>
+
+    <p>Completed deliveries over the last 7 days</p>
+
+    @if (deliveryService.loading()) {
+
+      <p class="loading-state">
+        Loading delivery statistics...
+      </p>
+
+    } @else if (deliveryService.error()) {
+
+      <p class="error-message">
+        Unable to load delivery statistics.
+      </p>
+
+    } @else {
+
+      <div class="chart">
+
+        @for (day of deliveryStats(); track day.day) {
+
+          <div class="chart-column">
+
+            <span>{{ day.value }}</span>
+
+            <div
+              class="chart-bar"
+              [style.height.%]="
+                (day.value / maxDeliveryCount()) * 100
+              ">
+            </div>
+
+            <small>{{ day.day }}</small>
+
+          </div>
+
+        }
+
+      </div>
+
+      @if (maxDeliveryCount() === 1 &&
+           deliveryService.completedDeliveries().length === 0) {
+
+        <p class="empty-state">
+          No completed deliveries yet.
+        </p>
+
+      }
+
+    }
+
+  </div>
+
+
+  <!-- Urgent shelter requests -->
+
+  <div class="panel">
+
+    <h3>Urgent Shelter Requests</h3>
+
+    <p>Shelters waiting for winter supplies</p>
+
+    @for (request of shelterRequests(); track request.id) {
+
+      <div class="request-row">
+
+        <div class="request-icon">
+
+          <lucide-icon
+            [img]="house"
+            [size]="22">
+          </lucide-icon>
+
+        </div>
+
+        <div class="request-info">
+
+          <strong>{{ request.name }}</strong>
+
+          <p>
+            {{ request.quantity }} {{ request.item }}
+            · {{ request.address }}
+          </p>
+
+        </div>
+
+        <span
+          class="priority"
+          [class]="request.priority.toLowerCase()">
+
+          {{ request.priority }}
+
+        </span>
+
+      </div>
+
+    } @empty {
+
+      @if (shelterService.loading()) {
+
+        <p class="loading-state">
+          Loading shelter requests...
+        </p>
+
+      } @else if (shelterService.error()) {
+
+        <p class="error-message">
+          Unable to load shelter requests.
+        </p>
+
+      } @else {
+
+        <p class="empty-state">
+          No pending shelter requests.
+        </p>
+
+      }
+
+    }
+
+    <a routerLink="/shelters" class="text-link">
+
+      View all requests
+
+      <lucide-icon
+        [img]="arrow"
+        [size]="16">
+      </lucide-icon>
+
+    </a>
+
+  </div>
+
+</section>

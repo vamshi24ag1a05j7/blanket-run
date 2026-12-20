@@ -1,0 +1,529 @@
+
+<section class="reassignment-panel">
+
+  <div class="reassignment-heading">
+
+    <div class="heading-title">
+
+      <lucide-icon
+        [img]="alertIcon"
+        [size]="24">
+      </lucide-icon>
+
+      <div>
+
+        <h2>Dynamic Reassignment</h2>
+
+        <p>
+          Redirect excess supplies to shelters in need.
+        </p>
+
+      </div>
+
+    </div>
+
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="refresh()"
+      [disabled]="loading() || saving()">
+
+      <lucide-icon
+        [img]="refreshIcon"
+        [size]="16">
+      </lucide-icon>
+
+      Refresh
+
+    </button>
+
+  </div>
+
+
+  @if (message()) {
+
+    <div class="success-message">
+      {{ message() }}
+    </div>
+
+  }
+
+
+  @if (error() && !selectedAlert()) {
+
+    <div class="error-message">
+      {{ error() }}
+    </div>
+
+  }
+
+
+  @if (loading() && !selectedAlert()) {
+
+    <p>Loading reassignment alerts...</p>
+
+  } @else if (service.alerts().length === 0) {
+
+    <div class="no-alerts">
+
+      All shelter allocations are balanced.
+
+    </div>
+
+  } @else {
+
+    <div class="alert-summary">
+
+      <strong>
+        {{ service.alerts().length }}
+        affected shelter(s)
+      </strong>
+
+      <span>
+        {{ totalExcess() }} excess items
+      </span>
+
+    </div>
+
+
+    @for (
+      alert of service.alerts();
+      track alert.shelterRequestId
+    ) {
+
+      <div class="reassignment-alert">
+
+        <div>
+
+          <h3>{{ alert.shelterName }}</h3>
+
+          <p>
+
+            {{ alert.excessQuantity }}
+            excess {{ alert.itemType }}(s)
+
+          </p>
+
+          <small>
+
+            {{ alert.affectedDeliveries.length }}
+            affected delivery(s)
+
+          </small>
+
+        </div>
+
+        <button
+          type="button"
+          class="action-button"
+          (click)="openReassignment(alert)"
+          [disabled]="
+            loading() ||
+            saving() ||
+            alert.affectedDeliveries.length === 0
+          ">
+
+          Reassign Supplies
+
+          <lucide-icon
+            [img]="arrowRight"
+            [size]="16">
+          </lucide-icon>
+
+        </button>
+
+      </div>
+
+    }
+
+  }
+
+
+  <div class="history-section">
+
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="showHistory.set(!showHistory())">
+
+      <lucide-icon
+        [img]="historyIcon"
+        [size]="18">
+      </lucide-icon>
+
+      {{ showHistory() ? 'Hide History' : 'View History' }}
+
+    </button>
+
+
+    @if (showHistory()) {
+
+      @if (service.history().length === 0) {
+
+        <p>No reassignment history yet.</p>
+
+      } @else {
+
+        @for (
+          item of service.history();
+          track item.id
+        ) {
+
+          <div class="history-item">
+
+            <div class="history-route">
+
+              <strong>
+                {{ item.sourceShelterName }}
+              </strong>
+
+              <lucide-icon
+                [img]="arrowRight"
+                [size]="16">
+              </lucide-icon>
+
+              <strong>
+                {{ item.targetShelterName }}
+              </strong>
+
+            </div>
+
+            <p>
+
+              {{ item.quantity }}
+              {{ item.itemType }}(s)
+
+              · {{ item.reassignmentType }} reassignment
+
+            </p>
+
+            <small>
+
+              {{ item.createdAt | date:'medium' }}
+
+            </small>
+
+          </div>
+
+        }
+
+      }
+
+    }
+
+  </div>
+
+</section>
+
+
+<!-- Independent reassignment modal -->
+
+@if (selectedAlert(); as alert) {
+
+  <div class="modal-overlay">
+
+    <div
+      class="modal reassignment-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reassignment-title">
+
+      <div class="modal-heading">
+
+        <h2 id="reassignment-title">
+          Reassign Supplies
+        </h2>
+
+        <button
+          type="button"
+          class="icon-button"
+          (click)="closeModal()"
+          [disabled]="saving() || loading()">
+
+          <lucide-icon [img]="closeIcon"></lucide-icon>
+
+        </button>
+
+      </div>
+
+
+      <div class="source-summary">
+
+        <small>Original shelter</small>
+
+        <h3>{{ alert.shelterName }}</h3>
+
+        <strong>
+
+          {{ alert.excessQuantity }}
+          excess {{ alert.itemType }}(s)
+
+        </strong>
+
+      </div>
+
+
+      @if (error()) {
+
+        <div class="error-message">
+          {{ error() }}
+        </div>
+
+      }
+
+
+      @if (loading()) {
+
+        <p>Finding alternative shelters...</p>
+
+      } @else {
+
+        <form (ngSubmit)="confirmReassignment()">
+
+          <fieldset [disabled]="saving()">
+
+            <div class="form-group">
+
+              <label>1. Select affected delivery</label>
+
+              <select
+                name="delivery"
+                [ngModel]="deliveryId()"
+                (ngModelChange)="selectDelivery($event)"
+                required>
+
+                <option value="">
+                  Select delivery
+                </option>
+
+                @for (
+                  delivery of alert.affectedDeliveries;
+                  track delivery.deliveryId
+                ) {
+
+                  <option [value]="delivery.deliveryId">
+
+                    {{ delivery.volunteerName }}
+                    -
+                    {{ delivery.quantity }}
+                    {{ delivery.itemType }}(s)
+                    -
+                    {{ delivery.status }}
+
+                  </option>
+
+                }
+
+              </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+              <label>2. Select alternative shelter</label>
+
+              <select
+                name="target"
+                [ngModel]="targetId()"
+                (ngModelChange)="selectTarget($event)"
+                [disabled]="!selectedDelivery()"
+                required>
+
+                <option value="">
+                  Select recommended shelter
+                </option>
+
+                @for (
+                  target of recommendations();
+                  track target.shelterRequestId
+                ) {
+
+                  <option [value]="target.shelterRequestId">
+
+                    {{ target.shelterName }}
+                    -
+                    {{ target.priority }}
+                    -
+                    {{ target.pendingQuantity }} needed
+
+                  </option>
+
+                }
+
+              </select>
+
+            </div>
+
+
+            @if (recommendations().length === 0) {
+
+              <div class="reassignment-warning">
+
+                No alternative shelter currently
+                requires these supplies.
+
+              </div>
+
+            }
+
+
+            @if (selectedTarget(); as target) {
+
+              <div class="target-summary">
+
+                <h3>{{ target.shelterName }}</h3>
+
+                <p>{{ target.address }}</p>
+
+                <p>Priority: {{ target.priority }}</p>
+
+                <small>{{ target.reason }}</small>
+
+              </div>
+
+            }
+
+
+            <div class="form-group">
+
+              <label>3. Quantity to reassign</label>
+
+              <div class="quantity-row">
+
+                <input
+                  type="number"
+                  name="quantity"
+                  min="1"
+                  [max]="maxQuantity()"
+                  [ngModel]="quantity()"
+                  (ngModelChange)="quantity.set(+$event)"
+                  [disabled]="maxQuantity() === 0"
+                  required>
+
+                <button
+                  type="button"
+                  class="secondary-button"
+                  (click)="useMaximum()"
+                  [disabled]="maxQuantity() === 0">
+
+                  Use Max
+
+                </button>
+
+              </div>
+
+              <small>
+
+                Maximum allowed:
+                {{ maxQuantity() }}
+
+              </small>
+
+            </div>
+
+
+            @if (
+              selectedDelivery() &&
+              selectedTarget() &&
+              canReassign()
+            ) {
+
+              <div class="split-summary">
+
+                <h3>Reassignment Preview</h3>
+
+                <div>
+
+                  <span>Original delivery</span>
+
+                  <strong>
+
+                    {{ selectedDelivery()!.quantity }}
+
+                  </strong>
+
+                </div>
+
+                <div>
+
+                  <span>Remaining at original shelter</span>
+
+                  <strong>
+
+                    {{
+                      selectedDelivery()!.quantity
+                      - quantity()
+                    }}
+
+                  </strong>
+
+                </div>
+
+                <div>
+
+                  <span>Redirected supplies</span>
+
+                  <strong>{{ quantity() }}</strong>
+
+                </div>
+
+                <div>
+
+                  <span>Reassignment type</span>
+
+                  <strong>
+
+                    {{
+                      quantity() === selectedDelivery()!.quantity
+                      ? 'Full'
+                      : 'Partial'
+                    }}
+
+                  </strong>
+
+                </div>
+
+              </div>
+
+            }
+
+          </fieldset>
+
+
+          <div class="modal-actions">
+
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="closeModal()"
+              [disabled]="saving()">
+
+              Cancel
+
+            </button>
+
+            <button
+              type="submit"
+              class="action-button"
+              [disabled]="!canReassign()">
+
+              {{
+                saving()
+                ? 'Reassigning...'
+                : 'Confirm Reassignment'
+              }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      }
+
+    </div>
+
+  </div>
+
+}

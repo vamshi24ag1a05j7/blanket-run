@@ -1,0 +1,37 @@
+
+.header {
+  background: white;
+  padding: 22px 30px;
+  border-bottom: 1px solid #e5e9e1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+
+  h3 {
+    font-size: 18px;
+  }
+
+  p {
+    font-size: 12px;
+    color: #829087;
+    margin-top: 5px;
+  }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #245b45;
+}
+
+@media (max-width: 700px) {
+  .header {
+    padding: 15px;
+  }
+
+  .header-actions {
+    display: none;
+  }
+}

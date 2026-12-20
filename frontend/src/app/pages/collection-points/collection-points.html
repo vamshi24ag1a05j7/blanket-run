@@ -1,0 +1,151 @@
+@if (service.loading()) {
+  <div class="loading-state">
+    Loading collection points...
+  </div>
+}
+
+@if (service.error()) {
+  <div class="error-message">
+    {{ service.error() }}
+
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="service.loadData()">
+      Retry
+    </button>
+  </div>
+}
+<div class="page-heading">
+
+  <div>
+    <h1>Collection Points</h1>
+    <p>Manage donation hubs and monitor their available supplies.</p>
+  </div>
+
+  <button
+    class="action-button"
+    (click)="error.set(''); showForm.set(true)">
+
+    <lucide-icon [img]="plus" [size]="20"></lucide-icon>
+    Add Collection Point
+
+  </button>
+
+</div>
+
+<section class="points-grid">
+
+  @for (point of service.collectionPoints(); track point.id) {
+
+    <article class="point-card">
+
+      <div class="point-icon">
+        <lucide-icon [img]="mapPin" [size]="28"></lucide-icon>
+      </div>
+
+      <h2>{{ point.name }}</h2>
+      <p>{{ point.address }}</p>
+
+      <div class="contact">
+        Coordinator: {{ point.contact }}
+      </div>
+
+      <div class="stock-grid">
+
+        <div class="stock-box">
+          <lucide-icon [img]="packageIcon"></lucide-icon>
+          <h3>{{ getStock(point.id, 'Blanket') }}</h3>
+          <span>Blankets</span>
+        </div>
+
+        <div class="stock-box">
+          <lucide-icon [img]="shirt"></lucide-icon>
+          <h3>{{ getStock(point.id, 'Jacket') }}</h3>
+          <span>Jackets</span>
+        </div>
+
+      </div>
+
+    </article>
+
+  }
+
+</section>
+
+@if (showForm()) {
+
+  <div class="modal-overlay">
+
+    <div class="modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="point-title">
+
+      <div class="modal-heading">
+
+        <h2 id="point-title">New Collection Point</h2>
+
+        <button
+          class="icon-button"
+          aria-label="Close"
+          (click)="showForm.set(false)">
+          <lucide-icon [img]="close"></lucide-icon>
+        </button>
+
+      </div>
+
+      <p>Register a new donation collection location.</p>
+
+      <form (ngSubmit)="addPoint()">
+
+        <label>Collection Point Name</label>
+        <input
+          name="name"
+          [(ngModel)]="point.name"
+          placeholder="Community Donation Hub"
+          required>
+
+        <label>Address</label>
+        <input
+          name="address"
+          [(ngModel)]="point.address"
+          placeholder="Enter location"
+          required>
+
+        <label>Coordinator</label>
+        <input
+          name="contact"
+          [(ngModel)]="point.contact"
+          placeholder="Coordinator name"
+          required>
+
+        @if (error()) {
+          <p class="error-message">{{ error() }}</p>
+        }
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="showForm.set(false)">
+            Cancel
+          </button>
+
+          <button
+           type="submit"
+           class="action-button"
+           [disabled]="saving()">
+           {{ saving() ? 'Saving...' : 'Add Collection Point' }}
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+}

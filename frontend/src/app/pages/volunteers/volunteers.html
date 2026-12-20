@@ -1,0 +1,502 @@
+
+<div class="page-heading">
+
+  <div>
+
+    <h1>Volunteers</h1>
+
+    <p>
+      Manage volunteers and coordinate winter relief deliveries.
+    </p>
+
+  </div>
+
+  <button
+    type="button"
+    class="action-button"
+    (click)="openForm()">
+
+    <lucide-icon
+      [img]="plus"
+      [size]="20">
+    </lucide-icon>
+
+    Add Volunteer
+
+  </button>
+
+</div>
+
+
+@if (service.loading()) {
+
+  <div class="loading-state">
+    Loading volunteers...
+  </div>
+
+}
+
+
+@if (service.error()) {
+
+  <div class="error-message">
+
+    {{ service.error() }}
+
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="service.loadVolunteers()">
+
+      Refresh
+
+    </button>
+
+  </div>
+
+}
+
+
+<section class="summary-grid">
+
+  <div class="summary-card">
+
+    <lucide-icon [img]="users"></lucide-icon>
+
+    <p>Total Volunteers</p>
+
+    <h2>{{ service.totalVolunteers() }}</h2>
+
+  </div>
+
+
+  <div class="summary-card">
+
+    <lucide-icon [img]="userCheck"></lucide-icon>
+
+    <p>Available</p>
+
+    <h2>
+      {{ service.availableVolunteers().length }}
+    </h2>
+
+  </div>
+
+
+  <div class="summary-card">
+
+    <lucide-icon [img]="truck"></lucide-icon>
+
+    <p>Busy</p>
+
+    <h2>
+      {{ service.busyVolunteers().length }}
+    </h2>
+
+  </div>
+
+
+  <div class="summary-card">
+
+    <lucide-icon [img]="userX"></lucide-icon>
+
+    <p>Inactive</p>
+
+    <h2>
+      {{ service.inactiveVolunteers().length }}
+    </h2>
+
+  </div>
+
+</section>
+
+
+<div class="capacity-banner">
+
+  <lucide-icon
+    [img]="packageIcon"
+    [size]="26">
+  </lucide-icon>
+
+  <div>
+
+    <strong>
+      {{ service.totalCapacity() }} items
+    </strong>
+
+    <p>
+      Combined carrying capacity of available volunteers
+    </p>
+
+  </div>
+
+</div>
+
+
+@if (message()) {
+
+  <div class="success-message" role="status">
+
+    {{ message() }}
+
+  </div>
+
+}
+
+
+<div class="table-toolbar">
+
+  <h3>All Volunteers</h3>
+
+  <div class="filters">
+
+    <div class="search-box">
+
+      <lucide-icon
+        [img]="search"
+        [size]="18">
+      </lucide-icon>
+
+      <input
+        placeholder="Search volunteers..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)">
+
+    </div>
+
+
+    <select
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)">
+
+      <option value="All">All Statuses</option>
+
+      <option value="Available">Available</option>
+
+      <option value="Busy">Busy</option>
+
+      <option value="Inactive">Inactive</option>
+
+    </select>
+
+
+    <button
+      type="button"
+      class="secondary-button"
+      [disabled]="service.loading()"
+      (click)="service.loadVolunteers()">
+
+      Refresh
+
+    </button>
+
+  </div>
+
+</div>
+
+
+<section class="volunteer-grid">
+
+  @for (v of filteredVolunteers(); track v.id) {
+
+    <article class="volunteer-card">
+
+      <div class="volunteer-top">
+
+        <div class="volunteer-avatar">
+
+          <lucide-icon
+            [img]="user"
+            [size]="28">
+          </lucide-icon>
+
+        </div>
+
+        <span
+          class="volunteer-status"
+          [class.available]="v.status === 'Available'"
+          [class.busy]="v.status === 'Busy'"
+          [class.inactive]="v.status === 'Inactive'">
+
+          {{ v.status }}
+
+        </span>
+
+      </div>
+
+
+      <h2>{{ v.name }}</h2>
+
+
+      <div class="volunteer-detail">
+
+        <lucide-icon
+          [img]="mapPin"
+          [size]="16">
+        </lucide-icon>
+
+        <span>{{ v.location }}</span>
+
+      </div>
+
+
+      <div class="volunteer-detail">
+
+        <lucide-icon
+          [img]="phone"
+          [size]="16">
+        </lucide-icon>
+
+        <span>{{ v.phone }}</span>
+
+      </div>
+
+
+      <div class="vehicle-details">
+
+        <div>
+
+          <lucide-icon
+            [img]="truck"
+            [size]="20">
+          </lucide-icon>
+
+          <span>Vehicle</span>
+
+          <strong>{{ v.vehicleType }}</strong>
+
+        </div>
+
+
+        <div>
+
+          <lucide-icon
+            [img]="packageIcon"
+            [size]="20">
+          </lucide-icon>
+
+          <span>Capacity</span>
+
+          <strong>{{ v.capacity }} items</strong>
+
+        </div>
+
+      </div>
+
+
+      @if (v.status === 'Busy') {
+
+        <p class="busy-note">
+          Currently assigned to a delivery.
+        </p>
+
+      }
+
+
+      <div class="volunteer-footer">
+
+        <small>Version {{ v.version }}</small>
+
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="v.status === 'Busy'"
+          (click)="editVolunteer(v)">
+
+          <lucide-icon
+            [img]="pencil"
+            [size]="15">
+          </lucide-icon>
+
+          Edit Volunteer
+
+        </button>
+
+      </div>
+
+    </article>
+
+  } @empty {
+
+    @if (!service.loading() && !service.error()) {
+
+      <p class="empty-state">
+        No volunteers found.
+      </p>
+
+    }
+
+  }
+
+</section>
+
+
+@if (showForm()) {
+
+  <div class="modal-overlay">
+
+    <div
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="volunteer-title">
+
+      <div class="modal-heading">
+
+        <h2 id="volunteer-title">
+
+          {{ editingId()
+            ? 'Edit Volunteer'
+            : 'Register Volunteer' }}
+
+        </h2>
+
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Close"
+          [disabled]="saving()"
+          (click)="closeForm()">
+
+          <lucide-icon
+            [img]="close">
+          </lucide-icon>
+
+        </button>
+
+      </div>
+
+
+      <p>
+        Enter the volunteer's contact and delivery details.
+      </p>
+
+
+      <form
+        #volunteerForm="ngForm"
+        (ngSubmit)="saveVolunteer()">
+
+        <label>Volunteer Name</label>
+
+        <input
+          name="name"
+          placeholder="Enter full name"
+          [(ngModel)]="volunteer.name"
+          minlength="2"
+          maxlength="100"
+          required>
+
+
+        <label>Phone Number</label>
+
+        <input
+          type="tel"
+          name="phone"
+          placeholder="Enter phone number"
+          [(ngModel)]="volunteer.phone"
+          required>
+
+
+        <label>Location</label>
+
+        <input
+          name="location"
+          placeholder="Area, City"
+          [(ngModel)]="volunteer.location"
+          minlength="3"
+          maxlength="300"
+          required>
+
+
+        <label>Vehicle Type</label>
+
+        <select
+          name="vehicleType"
+          [(ngModel)]="volunteer.vehicleType">
+
+          <option value="Walking">Walking</option>
+
+          <option value="Bicycle">Bicycle</option>
+
+          <option value="Bike">Bike</option>
+
+          <option value="Car">Car</option>
+
+          <option value="Van">Van</option>
+
+        </select>
+
+
+        <label>Carrying Capacity (Items)</label>
+
+        <input
+          type="number"
+          name="capacity"
+          min="1"
+          max="10000"
+          step="1"
+          [(ngModel)]="volunteer.capacity"
+          required>
+
+
+        <label>Availability</label>
+
+        <select
+          name="status"
+          [(ngModel)]="volunteer.status">
+
+          <option value="Available">
+            Available
+          </option>
+
+          <option value="Inactive">
+            Inactive
+          </option>
+
+        </select>
+
+
+        @if (error()) {
+
+          <div class="error-message">
+
+            {{ error() }}
+
+          </div>
+
+        }
+
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="secondary-button"
+            [disabled]="saving()"
+            (click)="closeForm()">
+
+            Cancel
+
+          </button>
+
+
+          <button
+            type="submit"
+            class="action-button"
+            [disabled]="saving() || volunteerForm.invalid">
+
+            {{ saving()
+              ? 'Saving...'
+              : 'Save Volunteer' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+}

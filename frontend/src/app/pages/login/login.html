@@ -1,0 +1,169 @@
+
+<div class="login-page">
+
+  <section class="brand-panel">
+
+    <div class="brand">
+      <span class="brand-icon">♡</span>
+      <div>
+        <h2>Blanket Run</h2>
+        <p>Every Blanket Counts</p>
+      </div>
+    </div>
+
+    <div class="brand-content">
+      <span class="eyebrow">WINTER RELIEF INITIATIVE</span>
+
+      <h1>Deliver warmth.<br>Deliver hope.</h1>
+
+      <p>
+        Connecting donations, volunteers and shelters
+        to ensure every blanket reaches someone
+        who needs it.
+      </p>
+
+      <div class="features">
+        <span>✓ Real-time donation tracking</span>
+        <span>✓ Smart volunteer matching</span>
+        <span>✓ Dynamic shelter reassignment</span>
+        <span>✓ Secure cloud infrastructure</span>
+      </div>
+    </div>
+
+    <footer>Powered by AWS Cloud</footer>
+
+  </section>
+
+  <section class="form-panel">
+
+    <div class="login-card">
+
+      @if (!requiresNewPassword()) {
+
+        <span class="eyebrow">WELCOME BACK</span>
+
+        <h2>Sign in</h2>
+
+        <p class="subtitle">
+          Access your Blanket Run workspace.
+        </p>
+
+        <form (ngSubmit)="login()">
+
+          <label for="email">Email address</label>
+
+          <input
+            id="email"
+            type="email"
+            name="email"
+            [(ngModel)]="email"
+            placeholder="you@example.com"
+            autocomplete="username"
+            required
+          />
+
+          <label for="password">Password</label>
+
+          <div class="password-field">
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              name="password"
+              [(ngModel)]="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+
+            <button
+              type="button"
+              class="toggle-password"
+              (click)="togglePassword()">
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+
+          @if (error()) {
+            <div class="login-error" role="alert">
+              {{ error() }}
+            </div>
+          }
+
+          <button
+            type="submit"
+            class="login-button"
+            [disabled]="loading()">
+
+            {{ loading() ? 'Signing in...' : 'Sign in →' }}
+
+          </button>
+
+        </form>
+
+      } @else {
+
+        <span class="eyebrow">ACCOUNT SETUP</span>
+
+        <h2>Create new password</h2>
+
+        <p class="subtitle">
+          Set a permanent password to activate your account.
+        </p>
+
+        <form (ngSubmit)="changePassword()">
+
+          <label for="newPassword">New password</label>
+
+          <input
+            id="newPassword"
+            type="password"
+            name="newPassword"
+            [(ngModel)]="newPassword"
+            autocomplete="new-password"
+            required
+          />
+
+          <label for="confirmPassword">Confirm password</label>
+
+          <input
+            id="confirmPassword"
+            type="password"
+            name="confirmPassword"
+            [(ngModel)]="confirmPassword"
+            autocomplete="new-password"
+            required
+          />
+
+          <p class="password-hint">
+            Minimum 12 characters with uppercase,
+            lowercase, numbers and special characters.
+          </p>
+
+          @if (error()) {
+            <div class="login-error" role="alert">
+              {{ error() }}
+            </div>
+          }
+
+          <button
+            type="submit"
+            class="login-button"
+            [disabled]="loading()">
+
+            {{ loading() ? 'Updating...' : 'Set password →' }}
+
+          </button>
+
+        </form>
+
+      }
+
+      <div class="security-note">
+        Secured by Amazon Cognito
+      </div>
+
+    </div>
+
+  </section>
+
+</div>

@@ -1,0 +1,258 @@
+@if (service.loading()) {
+  <div class="loading-state">
+    Loading inventory...
+  </div>
+}
+
+@if (service.error()) {
+  <div class="error-message">
+    {{ service.error() }}
+
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="service.loadData()">
+      Retry
+    </button>
+  </div>
+}
+<div class="page-heading">
+  <div>
+    <h1>Inventory Management</h1>
+    <p>Manage donated blankets and jackets across collection points.</p>
+  </div>
+
+  <button class="action-button" (click)="openForm()">
+    <lucide-icon [img]="plus" [size]="20"></lucide-icon>
+    Add Donation
+  </button>
+</div>
+
+<section class="summary-grid">
+
+  <div class="summary-card">
+    <lucide-icon [img]="packageIcon"></lucide-icon>
+    <p>Available Stock</p>
+    <h2>{{ service.totalAvailable() }}</h2>
+  </div>
+
+  <div class="summary-card">
+    <lucide-icon [img]="clock"></lucide-icon>
+    <p>Reserved Stock</p>
+    <h2>{{ service.totalReserved() }}</h2>
+  </div>
+
+  <div class="summary-card">
+    <lucide-icon [img]="truck"></lucide-icon>
+    <p>In Transit</p>
+    <h2>{{ service.totalInTransit() }}</h2>
+  </div>
+
+  <div class="summary-card">
+    <lucide-icon [img]="check"></lucide-icon>
+    <p>Delivered</p>
+    <h2>{{ service.totalDelivered() }}</h2>
+  </div>
+
+</section>
+
+@if (message()) {
+  <div class="success-message" role="status">
+    {{ message() }}
+  </div>
+}
+
+<section class="table-panel">
+
+  <div class="table-toolbar">
+
+    <h3>Donation Inventory</h3>
+
+    <div class="filters">
+
+      <div class="search-box">
+        <lucide-icon [img]="searchIcon" [size]="18"></lucide-icon>
+
+        <input
+          placeholder="Search inventory..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)">
+      </div>
+
+      <select
+        [ngModel]="itemFilter()"
+        (ngModelChange)="itemFilter.set($event)">
+
+        <option value="All">All Items</option>
+        <option value="Blanket">Blankets</option>
+        <option value="Jacket">Jackets</option>
+
+      </select>
+
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+
+      <thead>
+        <tr>
+          <th>Collection Point</th>
+          <th>Item</th>
+          <th>Total</th>
+          <th>Available</th>
+          <th>Reserved</th>
+          <th>In Transit</th>
+          <th>Delivered</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        @for (item of filteredInventory(); track item.id) {
+
+          <tr>
+            <td>
+              <strong>
+                {{ service.getCollectionPointName(
+                  item.collectionPointId
+                ) }}
+              </strong>
+            </td>
+
+            <td>{{ item.itemType }}</td>
+            <td>{{ item.totalQuantity }}</td>
+
+            <td class="available">
+              {{ item.availableQuantity }}
+            </td>
+
+            <td>{{ item.reservedQuantity }}</td>
+            <td>{{ item.inTransitQuantity }}</td>
+            <td>{{ item.deliveredQuantity }}</td>
+
+            <td>
+              <span
+                class="stock-status"
+                [class.low]="item.availableQuantity < 20"
+                [class.empty]="item.availableQuantity === 0">
+
+                {{
+                  item.availableQuantity === 0
+                    ? 'Out of Stock'
+                    : item.availableQuantity < 20
+                      ? 'Low Stock'
+                      : 'In Stock'
+                }}
+
+              </span>
+            </td>
+
+          </tr>
+
+        } @empty {
+
+          <tr>
+            <td colspan="8" class="empty-state">
+              No inventory records found.
+            </td>
+          </tr>
+
+        }
+
+      </tbody>
+    </table>
+  </div>
+
+</section>
+
+@if (showForm()) {
+
+  <div class="modal-overlay">
+
+    <div class="modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="donation-title">
+
+      <div class="modal-heading">
+        <h2 id="donation-title">Add New Donation</h2>
+
+        <button
+          class="icon-button"
+          aria-label="Close"
+          (click)="showForm.set(false)">
+          <lucide-icon [img]="close"></lucide-icon>
+        </button>
+      </div>
+
+      <p>Record winter supplies received at a collection point.</p>
+
+      <form (ngSubmit)="addDonation()">
+
+        <label>Collection Point</label>
+
+        <select
+          name="collectionPoint"
+          [(ngModel)]="donation.collectionPointId"
+          required>
+
+          <option value="">Select collection point</option>
+
+          @for (point of service.collectionPoints(); track point.id) {
+            <option [value]="point.id">{{ point.name }}</option>
+          }
+
+        </select>
+
+        <label>Item Type</label>
+
+        <select name="itemType" [(ngModel)]="donation.itemType">
+          <option value="Blanket">Blanket</option>
+          <option value="Jacket">Jacket</option>
+        </select>
+
+        <label>Quantity</label>
+
+        <input
+          type="number"
+          name="quantity"
+          min="1"
+          step="1"
+          [(ngModel)]="donation.quantity"
+          required>
+
+        @if (error()) {
+          <p class="error-message">{{ error() }}</p>
+        }
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="showForm.set(false)">
+            Cancel
+          </button>
+
+          
+<button
+  type="submit"
+  class="action-button"
+  [disabled]="saving()">
+
+  {{ saving() ? 'Saving...' : 'Save Donation' }}
+
+</button>
+
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+}

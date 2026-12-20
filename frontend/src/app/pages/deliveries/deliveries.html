@@ -1,0 +1,935 @@
+
+<div class="page-heading">
+
+  <div>
+    <h1>Delivery Management</h1>
+    <p>Coordinate and track winter relief deliveries.</p>
+  </div>
+
+  <div class="heading-actions">
+
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="refreshData()"
+      [disabled]="refreshing() || saving() || !!processingDeliveryId()">
+
+      <lucide-icon
+        [img]="refreshIcon"
+        [size]="18">
+      </lucide-icon>
+
+      Refresh
+
+    </button>
+
+    <button
+      type="button"
+      class="action-button"
+      (click)="openForm()"
+      [disabled]="refreshing() || saving() || !!processingDeliveryId()">
+
+      <lucide-icon
+        [img]="plus"
+        [size]="20">
+      </lucide-icon>
+
+      Claim Delivery
+
+    </button>
+
+  </div>
+
+</div>
+
+
+<!-- Success and error messages -->
+
+@if (message()) {
+
+  <div class="success-message">
+    {{ message() }}
+  </div>
+
+}
+
+@if (service.error()) {
+
+  <div class="error-message">
+    {{ service.error() }}
+  </div>
+
+}
+
+
+<!-- Summary cards -->
+
+<div class="summary-grid">
+
+  <div class="summary-card">
+
+    <div class="delivery-icon green">
+      <lucide-icon [img]="truck"></lucide-icon>
+    </div>
+
+    <p>Total Deliveries</p>
+    <h2>{{ service.totalDeliveries() }}</h2>
+
+  </div>
+
+
+  <div class="summary-card">
+
+    <div class="delivery-icon orange">
+      <lucide-icon [img]="packageIcon"></lucide-icon>
+    </div>
+
+    <p>Claimed</p>
+    <h2>{{ service.claimedDeliveries().length }}</h2>
+
+  </div>
+
+
+  <div class="summary-card">
+
+    <div class="delivery-icon blue">
+      <lucide-icon [img]="mapPin"></lucide-icon>
+    </div>
+
+    <p>In Transit</p>
+    <h2>{{ service.inTransitDeliveries().length }}</h2>
+
+  </div>
+
+
+  <div class="summary-card">
+
+    <div class="delivery-icon green">
+      <lucide-icon [img]="checkCircle"></lucide-icon>
+    </div>
+
+    <p>Delivered</p>
+    <h2>{{ service.completedDeliveries().length }}</h2>
+
+  </div>
+
+</div>
+
+
+<!-- Delivery list -->
+
+<div class="table-panel">
+
+  <div class="table-toolbar">
+
+    <h2>All Deliveries</h2>
+
+    <div class="filters">
+
+      <div class="search-box">
+
+        <lucide-icon
+          [img]="search"
+          [size]="18">
+        </lucide-icon>
+
+        <input
+          type="text"
+          placeholder="Search deliveries..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)">
+
+      </div>
+
+      <select
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)">
+
+        <option value="All">All Statuses</option>
+        <option value="Claimed">Claimed</option>
+        <option value="In Transit">In Transit</option>
+        <option value="Delivered">Delivered</option>
+        <option value="Cancelled">Cancelled</option>
+
+      </select>
+
+    </div>
+
+  </div>
+
+
+  @if (service.loading()) {
+
+    <div class="empty-state">
+      Loading deliveries...
+    </div>
+
+  } @else if (filteredDeliveries().length === 0) {
+
+    <div class="empty-state">
+
+      <lucide-icon
+        [img]="truck"
+        [size]="40">
+      </lucide-icon>
+
+      <h3>No deliveries found</h3>
+
+      <p>
+        Claim a delivery to start distributing supplies.
+      </p>
+
+    </div>
+
+  } @else {
+
+    <div class="table-scroll">
+
+      <table>
+
+        <thead>
+
+          <tr>
+            <th>Volunteer</th>
+            <th>Collection Point</th>
+            <th>Shelter</th>
+            <th>Item</th>
+            <th>Quantity</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          @for (
+            delivery of filteredDeliveries();
+            track delivery.id
+          ) {
+
+            <tr>
+
+              <td>
+                <strong>
+                  {{ delivery.volunteerName }}
+                </strong>
+              </td>
+
+              <td>
+                {{ delivery.collectionPointName }}
+              </td>
+
+              <td>
+                {{ delivery.shelterName }}
+              </td>
+
+              <td>
+                {{ delivery.itemType }}
+              </td>
+
+              <td>
+                {{ delivery.quantity }}
+              </td>
+
+              <td>
+
+                <span
+                  class="delivery-status"
+                  [ngClass]="getStatusClass(delivery.status)">
+
+                  {{ delivery.status }}
+
+                </span>
+
+              </td>
+
+              <td>
+                {{ delivery.createdAt | date:'dd MMM yyyy' }}
+              </td>
+
+
+              <!-- Delivery action buttons -->
+
+              <td>
+
+                <div class="delivery-actions">
+
+                  @if (delivery.status === 'Claimed') {
+
+                    <button
+                      type="button"
+                      class="delivery-action pickup-action"
+                      (click)="openAction(delivery, 'pickup')"
+                      [disabled]="
+                        !!processingDeliveryId() ||
+                        refreshing() ||
+                        saving()
+                      ">
+
+                      <lucide-icon
+                        [img]="packageIcon"
+                        [size]="16">
+                      </lucide-icon>
+
+                      Confirm Pickup
+
+                    </button>
+
+
+                    <button
+                      type="button"
+                      class="delivery-action cancel-action"
+                      (click)="openAction(delivery, 'cancel')"
+                      [disabled]="
+                        !!processingDeliveryId() ||
+                        refreshing() ||
+                        saving()
+                      ">
+
+                      <lucide-icon
+                        [img]="close"
+                        [size]="16">
+                      </lucide-icon>
+
+                      Cancel Claim
+
+                    </button>
+
+                  }
+
+
+                  @if (delivery.status === 'In Transit') {
+
+                    <button
+                      type="button"
+                      class="delivery-action complete-action"
+                      (click)="openAction(delivery, 'complete')"
+                      [disabled]="
+                        !!processingDeliveryId() ||
+                        refreshing() ||
+                        saving()
+                      ">
+
+                      <lucide-icon
+                        [img]="checkCircle"
+                        [size]="16">
+                      </lucide-icon>
+
+                      Confirm Delivery
+
+                    </button>
+
+                  }
+
+
+                  @if (delivery.status === 'Delivered') {
+
+                    <span class="completed-label">
+
+                      <lucide-icon
+                        [img]="checkCircle"
+                        [size]="16">
+                      </lucide-icon>
+
+                      Completed
+
+                    </span>
+
+                  }
+
+
+                  @if (delivery.status === 'Cancelled') {
+
+                    <span class="cancelled-label">
+                      Cancelled
+                    </span>
+
+                  }
+
+                </div>
+
+              </td>
+
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  }
+
+</div>
+
+
+<!-- ======================================= -->
+<!-- MODAL 1: CLAIM DELIVERY                 -->
+<!-- ======================================= -->
+
+@if (showForm()) {
+
+  <div class="modal-overlay">
+
+    <div
+      class="modal delivery-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="claim-title">
+
+      <div class="modal-heading">
+
+        <div>
+
+          <h2 id="claim-title">Claim Delivery</h2>
+
+          <p>
+            Match available supplies with shelter needs.
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Close claim form"
+          (click)="closeForm()"
+          [disabled]="saving()">
+
+          <lucide-icon [img]="close"></lucide-icon>
+
+        </button>
+
+      </div>
+
+
+      @if (error()) {
+
+        <div class="error-message">
+          {{ error() }}
+        </div>
+
+      }
+
+
+      @if (refreshing()) {
+
+        <div class="delivery-notice">
+          Refreshing available resources...
+        </div>
+
+      }
+
+
+      <form (ngSubmit)="claimDelivery()">
+
+        <fieldset [disabled]="saving() || refreshing()">
+
+          <!-- Shelter selection -->
+
+          <div class="form-group">
+
+            <label>1. Select Shelter Request</label>
+
+            <select
+              name="shelter"
+              [ngModel]="shelterId()"
+              (ngModelChange)="selectShelter($event)"
+              required>
+
+              <option value="">
+                Select a shelter
+              </option>
+
+              @for (
+                shelter of availableShelters();
+                track shelter.id
+              ) {
+
+                <option [value]="shelter.id">
+
+                  {{ shelter.name }}
+                  -
+                  {{ shelter.itemType }}
+                  -
+                  {{ shelterService.getPendingQuantity(shelter) }}
+                  needed
+
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+
+          @if (selectedShelter(); as shelter) {
+
+            <div class="delivery-notice">
+
+              <strong>
+                {{ shelter.itemType }} required
+              </strong>
+
+              <span>
+
+                Pending:
+                {{ shelterService.getPendingQuantity(shelter) }}
+
+                |
+
+                Priority: {{ shelter.priority }}
+
+              </span>
+
+            </div>
+
+          }
+
+
+          <!-- Collection point selection -->
+
+          <div class="form-group">
+
+            <label>2. Select Collection Point</label>
+
+            <select
+              name="collectionPoint"
+              [ngModel]="collectionPointId()"
+              (ngModelChange)="selectPoint($event)"
+              [disabled]="!selectedShelter()"
+              required>
+
+              <option value="">
+                Select collection point
+              </option>
+
+              @for (
+                point of availablePoints();
+                track point.id
+              ) {
+
+                <option [value]="point.id">
+
+                  {{ point.name }}
+                  -
+                  {{ point.availableQuantity }}
+                  available
+
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+
+          @if (
+            selectedShelter() &&
+            availablePoints().length === 0
+          ) {
+
+            <div class="delivery-notice warning">
+
+              No collection point has the required
+              item available.
+
+            </div>
+
+          }
+
+
+          <!-- Volunteer selection -->
+
+          <div class="form-group">
+
+            <label>3. Select Volunteer</label>
+
+            <select
+              name="volunteer"
+              [ngModel]="volunteerId()"
+              (ngModelChange)="selectVolunteer($event)"
+              [disabled]="!selectedPoint()"
+              required>
+
+              <option value="">
+                Select available volunteer
+              </option>
+
+              @for (
+                volunteer of availableVolunteers();
+                track volunteer.id
+              ) {
+
+                <option [value]="volunteer.id">
+
+                  {{ volunteer.name }}
+                  -
+                  {{ volunteer.vehicleType }}
+                  -
+                  Capacity {{ volunteer.capacity }}
+
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+
+          @if (availableVolunteers().length === 0) {
+
+            <div class="delivery-notice warning">
+              No volunteers are currently available.
+            </div>
+
+          }
+
+
+          <!-- Quantity selection -->
+
+          <div class="form-group">
+
+            <label>4. Delivery Quantity</label>
+
+            <div class="quantity-row">
+
+              <input
+                type="number"
+                name="quantity"
+                [ngModel]="quantity()"
+                (ngModelChange)="quantity.set(+$event)"
+                min="1"
+                [max]="maxQuantity()"
+                [disabled]="maxQuantity() === 0"
+                required>
+
+              <button
+                type="button"
+                class="secondary-button"
+                (click)="useMaximum()"
+                [disabled]="maxQuantity() === 0">
+
+                Use Max
+
+              </button>
+
+            </div>
+
+            <small>
+
+              Maximum claimable quantity:
+              {{ maxQuantity() }}
+
+            </small>
+
+          </div>
+
+
+          <!-- Claim summary -->
+
+          @if (maxQuantity() > 0) {
+
+            <div class="claim-summary">
+
+              <h3>Claim Summary</h3>
+
+              <div>
+
+                <span>Shelter demand</span>
+
+                <strong>
+                  {{
+                    shelterService.getPendingQuantity(
+                      selectedShelter()!
+                    )
+                  }}
+                </strong>
+
+              </div>
+
+
+              <div>
+
+                <span>Available stock</span>
+
+                <strong>
+                  {{ selectedPoint()?.availableQuantity }}
+                </strong>
+
+              </div>
+
+
+              <div>
+
+                <span>Volunteer capacity</span>
+
+                <strong>
+                  {{ selectedVolunteer()?.capacity }}
+                </strong>
+
+              </div>
+
+
+              <div class="summary-total">
+
+                <span>Maximum allowed</span>
+
+                <strong>
+                  {{ maxQuantity() }}
+                </strong>
+
+              </div>
+
+            </div>
+
+          }
+
+        </fieldset>
+
+
+        <!-- Claim modal buttons -->
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="closeForm()"
+            [disabled]="saving()">
+
+            Cancel
+
+          </button>
+
+
+          <button
+            type="submit"
+            class="action-button"
+            [disabled]="!canClaim()">
+
+            <lucide-icon
+              [img]="truck"
+              [size]="18">
+            </lucide-icon>
+
+            {{ saving() ? 'Claiming...' : 'Claim Delivery' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+}
+
+<!-- END OF CLAIM DELIVERY MODAL -->
+
+
+<!-- ======================================= -->
+<!-- MODAL 2: DELIVERY ACTION CONFIRMATION   -->
+<!-- ======================================= -->
+
+@if (selectedDelivery(); as delivery) {
+
+  <div class="modal-overlay">
+
+    <div
+      class="modal confirmation-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="action-title">
+
+      <div class="modal-heading">
+
+        <h2 id="action-title">
+          {{ actionTitle() }}
+        </h2>
+
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Close confirmation"
+          (click)="closeAction()"
+          [disabled]="!!processingDeliveryId()">
+
+          <lucide-icon [img]="close"></lucide-icon>
+
+        </button>
+
+      </div>
+
+
+      <p class="confirmation-description">
+
+        {{ actionDescription() }}
+
+      </p>
+
+
+      @if (actionError()) {
+
+        <div class="error-message">
+          {{ actionError() }}
+        </div>
+
+      }
+
+
+      <!-- Selected delivery details -->
+
+      <div class="confirmation-details">
+
+        <div>
+
+          <span>Volunteer</span>
+
+          <strong>
+            {{ delivery.volunteerName }}
+          </strong>
+
+        </div>
+
+
+        <div>
+
+          <span>Collection Point</span>
+
+          <strong>
+            {{ delivery.collectionPointName }}
+          </strong>
+
+        </div>
+
+
+        <div>
+
+          <span>Shelter</span>
+
+          <strong>
+            {{ delivery.shelterName }}
+          </strong>
+
+        </div>
+
+
+        <div>
+
+          <span>Supplies</span>
+
+          <strong>
+            {{ delivery.quantity }}
+            {{ delivery.itemType }}(s)
+          </strong>
+
+        </div>
+
+
+        <div>
+
+          <span>Current Status</span>
+
+          <span
+            class="delivery-status"
+            [ngClass]="getStatusClass(delivery.status)">
+
+            {{ delivery.status }}
+
+          </span>
+
+        </div>
+
+
+        <div>
+
+          <span>New Status</span>
+
+          <strong>
+
+            @switch (selectedAction()) {
+
+              @case ('pickup') {
+                In Transit
+              }
+
+              @case ('complete') {
+                Delivered
+              }
+
+              @case ('cancel') {
+                Cancelled
+              }
+
+            }
+
+          </strong>
+
+        </div>
+
+      </div>
+
+
+      <!-- Cancellation warning -->
+
+      @if (selectedAction() === 'cancel') {
+
+        <div class="delivery-notice warning">
+
+          This will release the reserved supplies
+          and make the volunteer available again.
+
+        </div>
+
+      }
+
+
+      <!-- Confirmation modal buttons -->
+
+      <div class="modal-actions">
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="closeAction()"
+          [disabled]="!!processingDeliveryId()">
+
+          Go Back
+
+        </button>
+
+
+        <button
+          type="button"
+          class="action-button"
+          [class.danger-button]="selectedAction() === 'cancel'"
+          (click)="confirmAction()"
+          [disabled]="!canConfirmAction()">
+
+          {{
+            processingDeliveryId()
+              ? 'Processing...'
+              : actionTitle()
+          }}
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+}
+
+<!-- END OF DELIVERY ACTION CONFIRMATION MODAL -->

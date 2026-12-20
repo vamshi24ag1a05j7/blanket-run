@@ -1,0 +1,137 @@
+
+.sidebar {
+  width: 250px;
+  height: 100vh;
+  background: #173f32;
+  color: white;
+  padding: 28px 18px;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  overflow-y: auto;
+  top: 0;
+left: 0;
+bottom: 0;
+z-index: 100;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 45px;
+
+  h2 {
+    font-size: 22px;
+    margin: 0;
+  }
+
+  p {
+    font-size: 11px;
+    color: #bfd5c7;
+    margin-top: 5px;
+  }
+}
+
+.menu-label {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #a1bfb0;
+  margin: 0 12px 16px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 7px;
+  border-radius: 9px;
+  color: #c9ddd1;
+  text-decoration: none;
+  transition: 0.2s;
+
+  &:hover,
+  &.active {
+    background: #32634e;
+    color: white;
+  }
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px;
+  background: #285341;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    width: 65px;
+    padding: 20px 8px;
+  }
+
+  .brand div,
+  .menu-label,
+  .nav-item span,
+  .sidebar-footer {
+    display: none;
+  }
+
+  .nav-item {
+    justify-content: center;
+    padding: 12px;
+  }
+}
+
+.sidebar-account {
+  margin-top: auto;
+  padding: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.account-label {
+  color: #a8c8b8;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.account-email {
+  color: #ffffff;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logout-button {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.2s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+

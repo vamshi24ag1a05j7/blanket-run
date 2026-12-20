@@ -1,0 +1,335 @@
+
+<div class="page-heading">
+
+  <div>
+    <h1>Shelter Requests</h1>
+    <p>Manage shelter needs and prioritize winter relief.</p>
+  </div>
+
+  <button class="action-button" (click)="openForm()">
+    <lucide-icon [img]="plus" [size]="20"></lucide-icon>
+    New Request
+  </button>
+
+</div>
+
+<!-- Phase 18D: Dynamic Reassignment Component -->
+
+<app-reassignment></app-reassignment>
+
+<!-- End of Reassignment Component -->
+
+@if (service.loading()) {
+  <div class="loading-state">
+    Loading shelter requests...
+  </div>
+}
+
+@if (service.error()) {
+  <div class="error-message">
+    {{ service.error() }}
+
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="service.loadRequests()">
+      Refresh
+    </button>
+  </div>
+}
+
+<section class="summary-grid">
+
+  <div class="summary-card">
+    <lucide-icon [img]="house"></lucide-icon>
+    <p>Active Requests</p>
+    <h2>{{ service.activeRequests().length }}</h2>
+  </div>
+
+  <div class="summary-card">
+    <lucide-icon [img]="alert"></lucide-icon>
+    <p>Critical Requests</p>
+    <h2>{{ service.criticalRequests().length }}</h2>
+  </div>
+
+  <div class="summary-card">
+    <lucide-icon [img]="packageIcon"></lucide-icon>
+    <p>Pending Supplies</p>
+    <h2>{{ service.totalPending() }}</h2>
+  </div>
+
+  <div class="summary-card">
+    <lucide-icon [img]="check"></lucide-icon>
+    <p>Delivered Supplies</p>
+    <h2>{{ service.totalDelivered() }}</h2>
+  </div>
+
+</section>
+
+@if (message()) {
+  <div class="success-message" role="status">
+    {{ message() }}
+  </div>
+}
+
+<div class="table-toolbar">
+
+  <h3>All Shelter Requests</h3>
+
+  <div class="filters">
+
+    <div class="search-box">
+
+      <lucide-icon [img]="search" [size]="18"></lucide-icon>
+
+      <input
+        placeholder="Search shelters..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)">
+
+    </div>
+
+    <select
+      [ngModel]="priorityFilter()"
+      (ngModelChange)="priorityFilter.set($event)">
+
+      <option value="All">All Priorities</option>
+      <option value="Critical">Critical</option>
+      <option value="High">High</option>
+      <option value="Medium">Medium</option>
+      <option value="Low">Low</option>
+
+    </select>
+
+  </div>
+
+</div>
+
+<section class="shelter-grid">
+
+  @for (r of filteredRequests(); track r.id) {
+
+    <article class="shelter-card">
+
+      <div class="card-top">
+
+        <div class="shelter-icon">
+          <lucide-icon [img]="house" [size]="26"></lucide-icon>
+        </div>
+
+        <span
+          class="priority-tag"
+          [class]="r.priority.toLowerCase()">
+
+          {{ r.priority }}
+
+        </span>
+
+      </div>
+
+      <h2>{{ r.name }}</h2>
+
+      <p class="location">
+        <lucide-icon [img]="mapPin" [size]="15"></lucide-icon>
+        {{ r.address }}
+      </p>
+
+      <p class="contact">{{ r.contact }}</p>
+
+      <div class="requirement">
+        <span>Requested supplies</span>
+        <strong>
+          {{ r.requestedQuantity }} {{ r.itemType }}s
+        </strong>
+      </div>
+
+      <div class="quantity-grid">
+
+        <div>
+          <span>Pending</span>
+          <strong>{{ service.getPendingQuantity(r) }}</strong>
+        </div>
+
+        <div>
+          <span>Allocated</span>
+          <strong>{{ r.allocatedQuantity }}</strong>
+        </div>
+
+        <div>
+          <span>Delivered</span>
+          <strong>{{ r.deliveredQuantity }}</strong>
+        </div>
+
+      </div>
+
+      <div class="progress-label">
+        <span>Fulfillment</span>
+        <strong>{{ getProgress(r) }}%</strong>
+      </div>
+
+      <div class="progress-track">
+        <div
+          class="progress-fill"
+          [style.width.%]="getProgress(r)">
+        </div>
+      </div>
+
+      @if (
+        service.getStatus(r) === 'Reassignment Required'
+      ) {
+        <div class="error-message">
+          Shelter requirements changed.
+          Excess supplies require reassignment.
+        </div>
+      }
+
+      <div class="card-footer">
+
+        <div>
+          <span class="request-status">
+            {{ service.getStatus(r) }}
+          </span>
+          <small>Version {{ r.version }}</small>
+        </div>
+
+        <button
+          class="secondary-button edit-button"
+          (click)="editRequest(r)">
+
+          <lucide-icon [img]="pencil" [size]="15"></lucide-icon>
+          Edit
+
+        </button>
+
+      </div>
+
+    </article>
+
+  } @empty {
+
+    @if (!service.loading() && !service.error()) {
+      <p class="empty-state">No shelter requests found.</p>
+    }
+
+  }
+
+</section>
+
+@if (showForm()) {
+
+  <div class="modal-overlay">
+
+    <div class="modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="shelter-title">
+
+      <div class="modal-heading">
+
+        <h2 id="shelter-title">
+          {{ editingId() ? 'Edit Request' : 'New Shelter Request' }}
+        </h2>
+
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Close"
+          [disabled]="saving()"
+          (click)="showForm.set(false)">
+
+          <lucide-icon [img]="close"></lucide-icon>
+
+        </button>
+
+      </div>
+
+      <p>Enter the shelter's current supply requirements.</p>
+
+      <form (ngSubmit)="saveRequest()">
+
+        <label>Shelter Name</label>
+        <input
+          name="name"
+          [(ngModel)]="request.name"
+          required>
+
+        <label>Address</label>
+        <input
+          name="address"
+          [(ngModel)]="request.address"
+          required>
+
+        <label>Contact Person</label>
+        <input
+          name="contact"
+          [(ngModel)]="request.contact"
+          required>
+
+        <label>Item Type</label>
+        <select
+          name="itemType"
+          [(ngModel)]="request.itemType">
+
+          <option value="Blanket">Blankets</option>
+          <option value="Jacket">Jackets</option>
+
+        </select>
+
+        <label>Required Quantity</label>
+        <input
+          type="number"
+          name="quantity"
+          [min]="editingId() ? 0 : 1"
+          max="100000"
+          step="1"
+          [(ngModel)]="request.requestedQuantity"
+          required>
+
+        <label>Priority</label>
+        <select
+          name="priority"
+          [(ngModel)]="request.priority">
+
+          <option value="Critical">Critical</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+
+        </select>
+
+        @if (error()) {
+          <div class="error-message">
+            {{ error() }}
+          </div>
+        }
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="secondary-button"
+            [disabled]="saving()"
+            (click)="showForm.set(false)">
+
+            Cancel
+
+          </button>
+
+          <button
+            type="submit"
+            class="action-button"
+            [disabled]="saving()">
+
+            {{ saving() ? 'Saving...' : 'Save Request' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+}

@@ -1,0 +1,20 @@
+
+<div class="app-layout">
+
+  @if (auth.isAuthenticated()) {
+    <app-sidebar></app-sidebar>
+  }
+
+  <div [class.main-content]="auth.isAuthenticated()">
+
+    @if (auth.isAuthenticated()) {
+      <app-header></app-header>
+    }
+
+    <main [class.page-content]="auth.isAuthenticated()">
+      <router-outlet></router-outlet>
+    </main>
+
+  </div>
+
+</div>

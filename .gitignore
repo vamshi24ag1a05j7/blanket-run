@@ -1,0 +1,20 @@
+# AWS deployment artifacts
+.aws-sam/
+infrastructure/package/
+infrastructure/samconfig.toml
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Angular
+node_modules/
+dist/
+.angular/
